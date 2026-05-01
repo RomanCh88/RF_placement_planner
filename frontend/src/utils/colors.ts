@@ -1,4 +1,4 @@
-import type { SignalQuality } from '../types'
+import type { SignalQuality, SignalMode } from '../types'
 
 /**
  * Map signal quality / dBm level to RGBA colour for the coverage overlay.
@@ -28,12 +28,21 @@ export function dbmToQuality(dbm: number): SignalQuality {
   return 'none'
 }
 
-export const QUALITY_LABELS: Record<SignalQuality, string> = {
-  strong:   'Впевнений (> -80 дБм)',
-  usable:   'Робочий (-80…-95 дБм)',
-  marginal: 'На межі (-95…-105 дБм)',
-  weak:     'Слабкий (-105…-115 дБм)',
-  none:     'Глухо (< -115 дБм)',
+export const QUALITY_LABELS: Record<SignalMode, Record<SignalQuality, string>> = {
+  analog: {
+    strong:   'Впевнений (> -80 дБм)',
+    usable:   'Робочий (-80…-95 дБм)',
+    marginal: 'На межі (-95…-105 дБм)',
+    weak:     'Слабкий (-105…-115 дБм)',
+    none:     'Глухо (< -115 дБм)',
+  },
+  dmr_encrypted: {
+    strong:   'DMR: шифр надійний (> -100 дБм)',
+    usable:   'DMR: шифр стабільний (-100…-107 дБм)',
+    marginal: 'DMR: шифр нестабільний (-107…-113 дБм)',
+    weak:     'DMR: тільки голос (-113…-118 дБм)',
+    none:     'Немає DMR (< -118 дБм)',
+  },
 }
 
 export const QUALITY_ICONS: Record<SignalQuality, string> = {

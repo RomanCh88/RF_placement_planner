@@ -14,6 +14,7 @@ class AntennaType(str, Enum):
     LOG_PERIODIC_200_500 = "log_periodic_200_500"
     YAGI_VHF = "yagi_vhf"
     DIPOLE_OMNI = "dipole_omni"
+    AVENGER_DJI_MAVIC = "avenger_dji_mavic"
 
 
 @dataclass
@@ -74,6 +75,15 @@ ANTENNA_LIBRARY: dict[AntennaType, AntennaModel] = {
         front_to_back=0.0,
         freq_min_mhz=100.0,
         freq_max_mhz=500.0,
+    ),
+    AntennaType.AVENGER_DJI_MAVIC: AntennaModel(
+        name="Avenger (DJI Mavic 2.4/5.8 GHz)",
+        gain_dbi=13.0,
+        beamwidth_h=50.0,
+        beamwidth_v=50.0,
+        front_to_back=20.0,
+        freq_min_mhz=2400.0,
+        freq_max_mhz=5800.0,
     ),
 }
 

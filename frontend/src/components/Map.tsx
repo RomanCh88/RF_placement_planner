@@ -71,7 +71,7 @@ export default function Map() {
 
   const handleConfirmAntenna = useCallback(
     (params: {
-      azimuth: number; height: number; type: AntennaType; frequency: number; calc: CalculationParams
+      azimuth: number; height: number; type: AntennaType; txAntennaType: AntennaType; frequency: number; calc: CalculationParams
     }) => {
       if (!pendingAntenna) return
       const id = genId()
@@ -83,7 +83,9 @@ export default function Map() {
         azimuth_deg: params.azimuth,
         height_m: params.height,
         type: params.type,
+        tx_antenna_type: params.txAntennaType,
         frequency_mhz: params.frequency,
+        signal_mode: params.calc.signal_mode,
         label: `Ant-${antennaCounter}`,
         color: ANTENNA_COLORS[colorIdx],
         visible: true,
@@ -124,7 +126,7 @@ export default function Map() {
             const ant = antennas.find((a) => a.id === id)
             if (!ant) return
             // Re-request coverage with same antenna
-            const calc: CalculationParams = { radius_km: 20, resolution_deg: 2, radial_step_m: 200, source_power_w: 5, source_height_m: 1.5 }
+            const calc: CalculationParams = { radius_km: 20, resolution_deg: 2, radial_step_m: 200, source_power_w: 5, source_height_m: 1.5, signal_mode: ant.signal_mode }
             setStatusMsg('Розраховую покриття...')
             requestCoverage(ant, calc).then(() => setStatusMsg(null))
           }}

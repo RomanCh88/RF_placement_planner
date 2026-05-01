@@ -44,9 +44,11 @@ export function fetchCoverage(
       azimuth_deg: antenna.azimuth_deg,
       height_m: antenna.height_m,
       type: antenna.type,
+      tx_antenna_type: antenna.tx_antenna_type,
       frequency_mhz: antenna.frequency_mhz,
     },
     calculation: calc,
+    signal_mode: calc.signal_mode,
   })
 }
 
@@ -63,9 +65,11 @@ export function fetchPointDetail(
       azimuth_deg: antenna.azimuth_deg,
       height_m: antenna.height_m,
       type: antenna.type,
+      tx_antenna_type: antenna.tx_antenna_type,
     },
     target: { lat: targetLat, lon: targetLon },
     frequencies_mhz: frequencies,
+    signal_mode: antenna.signal_mode,
   })
 }
 

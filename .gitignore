@@ -15,6 +15,20 @@ build/
 .mypy_cache/
 .ruff_cache/
 
+# ── Scripts ───────────────────────────────────────────────────────────────────
+scripts/
+
+# Files for Firebase Hosting
+firebase.json
+firebase.json.local
+firebase.json.production
+firebase.json.development
+firebase.json.test
+firebase.json.production.local
+firebase.json.development.local
+firebase.json.test.local
+.firebaserc
+
 # ── Environment / secrets ─────────────────────────────────────────────────────
 .env
 .env.*

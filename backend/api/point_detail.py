@@ -12,7 +12,7 @@ from core.dem import (
 )
 from core.reception import (
     calculate_received_power, angle_from_boresight,
-    dbm_to_quality, watts_to_dbm
+    dbm_to_quality, watts_to_dbm, SignalMode
 )
 from core.propagation import check_los, fspl_db, fresnel_radius_m
 from core.antenna import AntennaType, get_antenna_gain
@@ -30,6 +30,7 @@ class AntennaParams(BaseModel):
     azimuth_deg: float
     height_m: float = 3.0
     type: AntennaType = AntennaType.LOG_PERIODIC_100_500
+    tx_antenna_type: AntennaType | None = None
 
 
 class TargetParams(BaseModel):
@@ -41,6 +42,7 @@ class PointDetailRequest(BaseModel):
     antenna: AntennaParams
     target: TargetParams
     frequencies_mhz: list[float] = Field(default=[150, 300, 450])
+    signal_mode: str = "analog"
 
 
 class ReceptionTableRow(BaseModel):
@@ -54,7 +56,8 @@ class FrequencyReception(BaseModel):
     frequency_mhz: float
     fspl_db: float
     terrain_loss_db: float
-    antenna_gain_dbi: float
+    antenna_gain_dbi: float        # RX antenna gain
+    tx_antenna_gain_dbi: float     # TX antenna gain
     fresnel_radius_m: float
     reception_table: list[ReceptionTableRow]
 
@@ -112,10 +115,16 @@ async def point_detail(req: PointDetailRequest):
     # Mid-path Fresnel radius for summary
     f1_mid = fresnel_radius_m(dist_km / 2, dist_km / 2, median_freq)
 
+    mode = SignalMode(req.signal_mode) if req.signal_mode in SignalMode._value2member_map_ else SignalMode.ANALOG
+
+    effective_tx_type = ant.tx_antenna_type if ant.tx_antenna_type is not None else AntennaType.DIPOLE_OMNI
+
     reception_by_freq: list[FrequencyReception] = []
     for freq in req.frequencies_mhz:
         path_loss = fspl_db(dist_km, freq)
-        ant_gain = get_antenna_gain(ant.type, off_axis, freq)
+        rx_gain = get_antenna_gain(ant.type, off_axis, freq)
+        # TX antenna assumed to point toward RX (boresight angle = 0)
+        tx_gain = get_antenna_gain(effective_tx_type, 0.0, freq)
 
         # LoS for this specific frequency
         los_freq = check_los(
@@ -130,19 +139,20 @@ async def point_detail(req: PointDetailRequest):
         rows: list[ReceptionTableRow] = []
         for pwr_w in SOURCE_POWERS_W:
             src_dbm = watts_to_dbm(pwr_w)
-            rx_dbm = src_dbm - path_loss - terrain_loss + ant_gain
+            rx_dbm = src_dbm + tx_gain - path_loss - terrain_loss + rx_gain
             rows.append(ReceptionTableRow(
                 source_power_w=pwr_w,
                 source_power_dbm=round(src_dbm, 1),
                 received_dbm=round(rx_dbm, 1),
-                quality=dbm_to_quality(rx_dbm).value,
+                quality=dbm_to_quality(rx_dbm, mode).value,
             ))
 
         reception_by_freq.append(FrequencyReception(
             frequency_mhz=freq,
             fspl_db=round(path_loss, 1),
             terrain_loss_db=round(terrain_loss, 1),
-            antenna_gain_dbi=round(ant_gain, 1),
+            antenna_gain_dbi=round(rx_gain, 1),
+            tx_antenna_gain_dbi=round(tx_gain, 1),
             fresnel_radius_m=round(f1, 1),
             reception_table=rows,
         ))

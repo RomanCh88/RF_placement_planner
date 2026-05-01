@@ -65,4 +65,5 @@ export const ANTENNA_TYPE_LABELS: Record<string, string> = {
   log_periodic_200_500: 'Логоперіод 200–500 МГц',
   yagi_vhf: 'Yagi VHF',
   dipole_omni: 'Диполь (omni)',
+  avenger_dji_mavic: 'Avenger (DJI Mavic 2.4/5.8 ГГц)',
 }

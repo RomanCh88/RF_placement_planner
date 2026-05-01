@@ -1,14 +1,34 @@
 import { useState } from 'react'
-import type { AntennaType, CalculationParams } from '../types'
+import type { AntennaType, CalculationParams, SignalMode } from '../types'
 import { ANTENNA_TYPE_LABELS } from '../utils/rf'
 
-const ANTENNA_TYPES: AntennaType[] = [
+const RX_ANTENNA_TYPES: AntennaType[] = [
   'log_periodic_100_500',
   'log_periodic_100_200',
   'log_periodic_200_500',
   'yagi_vhf',
   'dipole_omni',
+  'avenger_dji_mavic',
 ]
+
+const TX_ANTENNA_TYPES: AntennaType[] = [
+  'dipole_omni',
+  'log_periodic_100_500',
+  'log_periodic_100_200',
+  'log_periodic_200_500',
+  'yagi_vhf',
+  'avenger_dji_mavic',
+]
+
+// Suggested default frequency for each antenna type
+const DEFAULT_FREQUENCY: Record<AntennaType, number> = {
+  log_periodic_100_500: 300,
+  log_periodic_100_200: 150,
+  log_periodic_200_500: 350,
+  yagi_vhf: 155,
+  dipole_omni: 300,
+  avenger_dji_mavic: 2400,
+}
 
 interface Props {
   lat: number
@@ -18,6 +38,7 @@ interface Props {
     azimuth: number
     height: number
     type: AntennaType
+    txAntennaType: AntennaType
     frequency: number
     calc: CalculationParams
   }) => void
@@ -28,17 +49,25 @@ export default function AntennaConfigPanel({ lat, lon, initialAzimuth, onConfirm
   const [azimuth, setAzimuth] = useState(initialAzimuth)
   const [height, setHeight] = useState(3.0)
   const [type, setType] = useState<AntennaType>('log_periodic_100_500')
+  const [txAntennaType, setTxAntennaType] = useState<AntennaType>('dipole_omni')
   const [frequency, setFrequency] = useState(300)
+  const [signalMode, setSignalMode] = useState<SignalMode>('analog')
   const [radius, setRadius] = useState(20)
   const [resolution, setResolution] = useState(2)
   const [step, setStep] = useState(200)
   const [sourcePower, setSourcePower] = useState(5)
+
+  function handleRxTypeChange(t: AntennaType) {
+    setType(t)
+    setFrequency(DEFAULT_FREQUENCY[t])
+  }
 
   const handleConfirm = () => {
     onConfirm({
       azimuth,
       height,
       type,
+      txAntennaType,
       frequency,
       calc: {
         radius_km: radius,
@@ -46,6 +75,7 @@ export default function AntennaConfigPanel({ lat, lon, initialAzimuth, onConfirm
         radial_step_m: step,
         source_power_w: sourcePower,
         source_height_m: 1.5,
+        signal_mode: signalMode,
       },
     })
   }
@@ -73,15 +103,29 @@ export default function AntennaConfigPanel({ lat, lon, initialAzimuth, onConfirm
             />
           </label>
 
-          {/* Antenna type */}
+          {/* RX Antenna type */}
           <label className="block">
-            <div className="text-xs text-gray-400 mb-1">Тип антени</div>
+            <div className="text-xs text-gray-400 mb-1">RX антена (приймач)</div>
             <select
               value={type}
-              onChange={(e) => setType(e.target.value as AntennaType)}
+              onChange={(e) => handleRxTypeChange(e.target.value as AntennaType)}
               className="w-full bg-gray-800 border border-gray-600 rounded px-2 py-1 text-white text-xs"
             >
-              {ANTENNA_TYPES.map((t) => (
+              {RX_ANTENNA_TYPES.map((t) => (
+                <option key={t} value={t}>{ANTENNA_TYPE_LABELS[t]}</option>
+              ))}
+            </select>
+          </label>
+
+          {/* TX Antenna type */}
+          <label className="block">
+            <div className="text-xs text-gray-400 mb-1">TX антена (джерело)</div>
+            <select
+              value={txAntennaType}
+              onChange={(e) => setTxAntennaType(e.target.value as AntennaType)}
+              className="w-full bg-gray-800 border border-gray-600 rounded px-2 py-1 text-white text-xs"
+            >
+              {TX_ANTENNA_TYPES.map((t) => (
                 <option key={t} value={t}>{ANTENNA_TYPE_LABELS[t]}</option>
               ))}
             </select>
@@ -92,7 +136,7 @@ export default function AntennaConfigPanel({ lat, lon, initialAzimuth, onConfirm
             <label className="block">
               <div className="text-xs text-gray-400 mb-1">Частота (МГц)</div>
               <input
-                type="number" min={10} max={3000} value={frequency}
+                type="number" min={10} max={6000} value={frequency}
                 onChange={(e) => setFrequency(Number(e.target.value))}
                 className="w-full bg-gray-800 border border-gray-600 rounded px-2 py-1 text-white text-xs"
               />
@@ -106,6 +150,24 @@ export default function AntennaConfigPanel({ lat, lon, initialAzimuth, onConfirm
               />
             </label>
           </div>
+
+          {/* Signal mode */}
+          <label className="block">
+            <div className="text-xs text-gray-400 mb-1">Режим сигналу</div>
+            <select
+              value={signalMode}
+              onChange={(e) => setSignalMode(e.target.value as SignalMode)}
+              className="w-full bg-gray-800 border border-gray-600 rounded px-2 py-1 text-white text-xs"
+            >
+              <option value="analog">Аналог / FM</option>
+              <option value="dmr_encrypted">DMR шифрований</option>
+            </select>
+            {signalMode === 'dmr_encrypted' && (
+              <div className="mt-1 text-[10px] text-yellow-400">
+                DMR потребує на ~15 дБм сильнішого сигналу ніж аналог
+              </div>
+            )}
+          </label>
 
           {/* Row: radius + step */}
           <div className="grid grid-cols-2 gap-2">

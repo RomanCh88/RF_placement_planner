@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from core.dem import DEMManager, destination_point, bearing as geo_bearing, haversine_distance
-from core.reception import calculate_received_power, angle_from_boresight, dbm_to_quality
+from core.reception import calculate_received_power, angle_from_boresight, dbm_to_quality, SignalMode
 from core.antenna import AntennaType
 from core.propagation import fspl_db
 
@@ -23,7 +23,8 @@ class AntennaParams(BaseModel):
     azimuth_deg: float = Field(ge=0, le=360)
     height_m: float = Field(default=3.0, ge=0)
     type: AntennaType = AntennaType.LOG_PERIODIC_100_500
-    frequency_mhz: float = Field(default=300.0, ge=10, le=3000)
+    frequency_mhz: float = Field(default=300.0, ge=10, le=6000)
+    tx_antenna_type: AntennaType | None = None
 
 
 class CalculationParams(BaseModel):
@@ -37,6 +38,7 @@ class CalculationParams(BaseModel):
 class CoverageRequest(BaseModel):
     antenna: AntennaParams
     calculation: CalculationParams = CalculationParams()
+    signal_mode: str = "analog"
 
 
 class CoveragePoint(BaseModel):
@@ -76,6 +78,7 @@ async def compute_coverage(req: CoverageRequest):
     tiles_used: set[str] = set()
 
     ant_elevation = dem_manager.get_elevation(ant.lat, ant.lon)
+    mode = SignalMode(req.signal_mode) if req.signal_mode in SignalMode._value2member_map_ else SignalMode.ANALOG
 
     for i in range(num_radials):
         brng = (i * 360.0 / num_radials) % 360.0
@@ -107,6 +110,8 @@ async def compute_coverage(req: CoverageRequest):
                 angle_from_boresight=off_axis,
                 rx_height_m=ant.height_m,
                 tx_height_m=calc.source_height_m,
+                signal_mode=mode,
+                tx_antenna_type=ant.tx_antenna_type,
             )
 
             points.append(CoveragePoint(

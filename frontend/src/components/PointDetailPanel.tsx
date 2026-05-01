@@ -1,5 +1,6 @@
-import type { PointDetailData, Antenna } from '../types'
-import { QUALITY_ICONS, QUALITY_COLORS } from '../utils/colors'
+import type { PointDetailData, Antenna, SignalQuality } from '../types'
+import { QUALITY_ICONS, QUALITY_COLORS, QUALITY_LABELS } from '../utils/colors'
+import { ANTENNA_TYPE_LABELS } from '../utils/rf'
 import ElevationProfile from './ElevationProfile'
 
 interface Props {
@@ -13,6 +14,12 @@ const LOS_LABELS = { clear: 'Пряма видимість', partial: 'Част�
 
 export default function PointDetailPanel({ detail, antenna, onClose }: Props) {
   const { los_analysis: los, reception_by_frequency: freqs } = detail
+  const isDmr = antenna.signal_mode === 'dmr_encrypted'
+  const mode = antenna.signal_mode
+
+  // Best received power across all frequencies at 5 W
+  const best5w = freqs.flatMap((f) => f.reception_table).find((r) => r.source_power_w === 5)
+  const topQuality: SignalQuality = best5w?.quality ?? 'none'
 
   return (
     <div className="absolute right-0 top-0 h-full w-80 bg-gray-900 border-l border-gray-700 overflow-y-auto flex flex-col z-[1000]">
@@ -20,6 +27,20 @@ export default function PointDetailPanel({ detail, antenna, onClose }: Props) {
         <span className="text-white font-semibold text-sm">Деталі прийому</span>
         <button onClick={onClose} className="text-gray-400 hover:text-white text-lg leading-none">&times;</button>
       </div>
+
+      {/* DMR encrypted viability banner */}
+      {isDmr && (
+        <div className={`px-3 py-2 text-xs font-semibold border-b border-gray-700 flex items-center gap-2 ${
+          topQuality === 'strong' ? 'bg-green-900/60 text-green-300' :
+          topQuality === 'usable' ? 'bg-green-900/40 text-green-400' :
+          topQuality === 'marginal' ? 'bg-yellow-900/50 text-yellow-300' :
+          topQuality === 'weak' ? 'bg-red-900/50 text-red-300' :
+          'bg-gray-800 text-gray-500'
+        }`}>
+          <span>{QUALITY_ICONS[topQuality]}</span>
+          <span>{QUALITY_LABELS.dmr_encrypted[topQuality]}</span>
+        </div>
+      )}
 
       <div className="p-3 space-y-3 text-xs text-gray-300">
 
@@ -72,9 +93,11 @@ export default function PointDetailPanel({ detail, antenna, onClose }: Props) {
             <div className="text-gray-400 font-semibold uppercase tracking-wide text-[10px]">
               {freq.frequency_mhz} МГц
             </div>
-            <div className="grid grid-cols-3 gap-1 text-[10px] text-gray-400">
+            <div className="grid grid-cols-2 gap-1 text-[10px] text-gray-400">
               <span>FSPL: {freq.fspl_db} дБ</span>
-              <span>Рельєф: {freq.terrain_loss_db} дБ</span><span>Gain: {freq.antenna_gain_dbi > 0 ? '+' : ''}{freq.antenna_gain_dbi} дБі</span><span>Gain: +{freq.antenna_gain_dbi} дБі</span>
+              <span>Рельєф: {freq.terrain_loss_db} дБ</span>
+              <span>TX gain: {freq.tx_antenna_gain_dbi > 0 ? '+' : ''}{freq.tx_antenna_gain_dbi} дБі</span>
+              <span>RX gain: {freq.antenna_gain_dbi > 0 ? '+' : ''}{freq.antenna_gain_dbi} дБі</span>
             </div>
             <table className="w-full text-[10px]">
               <thead>
@@ -107,9 +130,12 @@ export default function PointDetailPanel({ detail, antenna, onClose }: Props) {
             <div className="bg-gray-800 rounded p-2 space-y-1">
               <div className="text-gray-400 font-semibold uppercase tracking-wide text-[10px]">Бюджет лінку ({f.frequency_mhz} МГц, 5 Вт)</div>
               <div className="grid grid-cols-2 gap-x-2">
+                <span className="text-gray-400">TX gain ({ANTENNA_TYPE_LABELS[antenna.tx_antenna_type]?.split(' ')[0]}):</span>
+                <span className="text-right">{f.tx_antenna_gain_dbi > 0 ? '+' : ''}{f.tx_antenna_gain_dbi} дБі</span>
                 <span className="text-gray-400">FSPL:</span><span className="text-right">-{f.fspl_db} дБ</span>
                 <span className="text-gray-400">Рельєф:</span><span className="text-right">-{f.terrain_loss_db} дБ</span>
-                <span className="text-gray-400">Gain антени:</span><span className="text-right">{f.antenna_gain_dbi > 0 ? '+' : ''}{f.antenna_gain_dbi} дБі</span>
+                <span className="text-gray-400">RX gain ({ANTENNA_TYPE_LABELS[antenna.type]?.split(' ')[0]}):</span>
+                <span className="text-right">{f.antenna_gain_dbi > 0 ? '+' : ''}{f.antenna_gain_dbi} дБі</span>
                 {row5w && (
                   <>
                     <span className="text-gray-400 border-t border-gray-700 pt-1">Прийом:</span>
